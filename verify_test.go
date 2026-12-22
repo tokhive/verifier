@@ -235,6 +235,16 @@ func TestClaimParsingJSONAndSSE(t *testing.T) {
 	if claims.InputTokens != "9007199254740993" || claims.OutputTokens != "0" {
 		t.Fatalf("precision: %+v", claims)
 	}
+	var gemini Claims
+	readResponseClaims(&gemini, []byte(`{"modelVersion":"gemini-4-argon","usageMetadata":{"promptTokenCount":42,"candidatesTokenCount":19}}`))
+	if gemini.ResponseModel != "gemini-4-argon" || gemini.InputTokens != "42" || gemini.OutputTokens != "19" {
+		t.Fatalf("gemini json: %+v", gemini)
+	}
+	var antigravity Claims
+	readResponseClaims(&antigravity, []byte("data: {\"response\":{\"modelVersion\":\"gemini-4-argon\",\"usageMetadata\":{\"promptTokenCount\":12,\"candidatesTokenCount\":5}}}\n\n"))
+	if antigravity.ResponseModel != "gemini-4-argon" || antigravity.InputTokens != "12" || antigravity.OutputTokens != "5" {
+		t.Fatalf("antigravity sse: %+v", antigravity)
+	}
 }
 func TestReceiptSHA256(t *testing.T) {
 	f := fixture(t)
