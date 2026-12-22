@@ -112,20 +112,24 @@ func readClaimObjectAtDepth(dst *Claims, raw []byte, depth int) bool {
 		return false
 	}
 	var body struct {
-		Model    string                     `json:"model"`
-		Usage    map[string]json.RawMessage `json:"usage"`
-		Response json.RawMessage            `json:"response"`
-		Message  json.RawMessage            `json:"message"`
+		Model         string                     `json:"model"`
+		ModelVersion  string                     `json:"modelVersion"`
+		Usage         map[string]json.RawMessage `json:"usage"`
+		UsageMetadata map[string]json.RawMessage `json:"usageMetadata"`
+		Response      json.RawMessage            `json:"response"`
+		Message       json.RawMessage            `json:"message"`
 	}
 	if json.Unmarshal(raw, &body) != nil {
 		return false
 	}
 	if body.Model != "" && len(body.Model) <= 256 {
 		dst.ResponseModel = body.Model
+	} else if body.ModelVersion != "" && len(body.ModelVersion) <= 256 {
+		dst.ResponseModel = body.ModelVersion
 	}
-	readCount := func(keys ...string) string {
+	readCount := func(usage map[string]json.RawMessage, keys ...string) string {
 		for _, k := range keys {
-			if b := body.Usage[k]; len(b) > 0 {
+			if b := usage[k]; len(b) > 0 {
 				if n, err := strconv.ParseUint(string(b), 10, 64); err == nil {
 					return strconv.FormatUint(n, 10)
 				}
@@ -133,10 +137,14 @@ func readClaimObjectAtDepth(dst *Claims, raw []byte, depth int) bool {
 		}
 		return ""
 	}
-	if n := readCount("input_tokens", "prompt_tokens"); n != "" {
+	if n := readCount(body.Usage, "input_tokens", "prompt_tokens"); n != "" {
+		dst.InputTokens = n
+	} else if n := readCount(body.UsageMetadata, "promptTokenCount"); n != "" {
 		dst.InputTokens = n
 	}
-	if n := readCount("output_tokens", "completion_tokens"); n != "" {
+	if n := readCount(body.Usage, "output_tokens", "completion_tokens"); n != "" {
+		dst.OutputTokens = n
+	} else if n := readCount(body.UsageMetadata, "candidatesTokenCount"); n != "" {
 		dst.OutputTokens = n
 	}
 	// Common Responses and Anthropic SSE envelopes.
