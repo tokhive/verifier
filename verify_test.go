@@ -187,6 +187,32 @@ func TestExpectationMismatches(t *testing.T) {
 		})
 	}
 }
+func TestExpectedHostWithoutPortMeansHTTPS(t *testing.T) {
+	for _, c := range []struct{ expected, receipt, status string }{
+		{"api.anthropic.com", "api.anthropic.com:443", "passed"},
+		{"api.anthropic.com:443", "api.anthropic.com:443", "passed"},
+		{"api.anthropic.com", "api.anthropic.com", "passed"},
+		{"api.anthropic.com:8443", "api.anthropic.com:8443", "passed"},
+		{"api.anthropic.com", "api.anthropic.com:8443", "failed"},
+		{"api.anthropic.com:8443", "api.anthropic.com:443", "failed"},
+		{"anthropic.com", "api.anthropic.com:443", "failed"},
+		{"api.anthropic.com", "api.anthropic.com.example:443", "failed"},
+		{"", "api.anthropic.com:443", "skipped"},
+	} {
+		t.Run(c.expected+" against "+c.receipt, func(t *testing.T) {
+			f := fixture(t)
+			f.Signed.Receipt.Host = c.receipt
+			f.Resign()
+			in := input(f)
+			in.Options.ExpectedHost = c.expected
+			r := verify(in, testNow, acceptedHardware)
+			check(t, r, "host", c.status)
+			if r.Verified != (c.status != "failed") {
+				t.Fatalf("verified = %v with host %s", r.Verified, c.status)
+			}
+		})
+	}
+}
 func TestMalformedAndNonCanonicalInput(t *testing.T) {
 	f := fixture(t)
 	for _, raw := range [][]byte{nil, []byte("not cbor"), append(f.Bytes(), 0), bytes.Repeat([]byte{0}, MaxReceiptBytes+1)} {

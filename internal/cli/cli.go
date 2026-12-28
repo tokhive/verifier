@@ -61,7 +61,7 @@ func runVerify(args []string, out, errOut io.Writer) int {
 	var o verifier.Options
 	f.StringVar(&o.ExpectedApp, "expected-app", "", "independently trusted snp-app:<64 lowercase hex> identity (required for verified status)")
 	f.StringVar(&o.ExpectedPolicy, "expected-policy", "", "expected policy SHA-256 (64 lowercase hex)")
-	f.StringVar(&o.ExpectedHost, "expected-host", "", "expected upstream hostname")
+	f.StringVar(&o.ExpectedHost, "expected-host", "", "expected upstream host; without a port, 443 is assumed")
 	f.StringVar(&o.ExpectedJobID, "expected-job-id", "", "expected receipt execution ID (32 lowercase hex)")
 	f.Int64Var(&o.MaxAgeSeconds, "max-age", 0, "maximum receipt age in seconds; 0 disables age limit")
 	releaseCatalog := f.String("release-catalog", os.Getenv("TOKHIVE_RELEASE_CATALOG"), "trusted release catalog JSON used to resolve Secure Boot keys")

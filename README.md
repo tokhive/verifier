@@ -39,6 +39,8 @@ Obtain the full expected application identity from an independently trusted rele
   receipt.cbor
 ```
 
+Receipts name the upstream host with its port, such as `api.anthropic.com:443`. A `--expected-host` without a port means port 443; give the port explicitly to expect another one.
+
 To compare the input as well:
 
 ```bash
