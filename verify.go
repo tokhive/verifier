@@ -231,7 +231,7 @@ func verify(in Input, now time.Time, checkEvidence func(platform.Identity, strin
 		match(&r, "application", "Expected application", in.Options.ExpectedApp, a.ApplicationID, true)
 	}
 	optionalMatch(&r, "policy", "Expected policy hash", in.Options.ExpectedPolicy, hex.EncodeToString(p.PolicyHash))
-	optionalMatch(&r, "host", "Expected upstream host", in.Options.ExpectedHost, p.Host)
+	optionalMatch(&r, "host", "Expected upstream host", expectedHost(in.Options.ExpectedHost, p.Host), p.Host)
 	optionalMatch(&r, "job", "Expected execution ID", in.Options.ExpectedJobID, hex.EncodeToString(p.JobID))
 	checkRequest(&r, in, p)
 	if !in.ResponseProvided {
@@ -265,7 +265,7 @@ func validateOptions(o Options) error {
 		return fmt.Errorf("maximum age cannot be negative")
 	}
 	if len(o.ExpectedHost) > 253 || strings.ContainsAny(o.ExpectedHost, "/\\\r\n\t ") {
-		return fmt.Errorf("expected host must be a hostname, without a scheme or path")
+		return fmt.Errorf("expected host must be a hostname with an optional port, without a scheme or path")
 	}
 	return nil
 }
@@ -273,6 +273,16 @@ func validateOptions(o Options) error {
 func validHex(s string, size int) bool {
 	b, err := hex.DecodeString(s)
 	return err == nil && len(b) == size && s == strings.ToLower(s)
+}
+
+// expectedHost completes an expected host given without a port. Receipts name
+// the upstream with its port ("api.anthropic.com:443"), so a bare hostname
+// means the HTTPS port and no other.
+func expectedHost(expected, actual string) string {
+	if expected == "" || expected == actual || strings.Contains(expected, ":") {
+		return expected
+	}
+	return expected + ":443"
 }
 
 func optionalMatch(r *Report, id, label, expected, actual string) {
